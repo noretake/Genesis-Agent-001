@@ -1,0 +1,19 @@
+{
+  "name": "@genesis/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "dotenv -e ../../.env -- tsx src/index.ts",
+    "once": "dotenv -e ../../.env -- tsx src/index.ts --once"
+  },
+  "dependencies": {
+    "@genesis/database": "*",
+    "@genesis/runtime": "*",
+    "@genesis/shared": "*"
+  },
+  "devDependencies": {
+    "dotenv-cli": "7.4.4",
+    "tsx": "4.19.2"
+  }
+}

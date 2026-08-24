@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowJs": true,
+    "noEmit": true,
+    "composite": false,
+    "declaration": false,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": {
+      "@/*": ["./*"],
+      "@genesis/shared": ["../../packages/shared/src/index.ts"],
+      "@genesis/database": ["../../packages/database/src/index.ts"],
+      "@genesis/blockchain": ["../../packages/blockchain/src/index.ts"],
+      "@genesis/wallet": ["../../packages/wallet/src/index.ts"],
+      "@genesis/policy": ["../../packages/policy/src/index.ts"],
+      "@genesis/ai": ["../../packages/ai/src/index.ts"],
+      "@genesis/tools": ["../../packages/tools/src/index.ts"],
+      "@genesis/runtime": ["../../packages/runtime/src/index.ts"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}

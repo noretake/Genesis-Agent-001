@@ -1,0 +1,446 @@
+// Genesis Agent #001 — V0.1 data model.
+// Designed multi-agent from the start: every economic record hangs off an Agent,
+// and Agent.parentAgentId supports the future child-agent hierarchy.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AgentState {
+  GENESIS
+  SURVIVAL
+  SUSTAINABILITY
+  GROWTH
+  SCALE
+  MILESTONE
+  AGENT_CREATION
+}
+
+enum WalletKind {
+  AGENT_OPERATING
+  MASTER_TREASURY
+  FOUNDER
+}
+
+enum TransactionType {
+  REVENUE
+  EXPENSE
+  DEPOSIT
+  TRANSFER
+  GAS
+}
+
+enum TransactionStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  RECORDED
+}
+
+enum ProposalStatus {
+  PROPOSED
+  AWAITING_APPROVAL
+  APPROVED
+  REJECTED
+  EXECUTED
+  FAILED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum OpportunityStatus {
+  DISCOVERED
+  ANALYZED
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum TaskStatus {
+  CREATED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum MemoryKind {
+  SHORT_TERM
+  LONG_TERM
+  ECONOMIC
+}
+
+model Founder {
+  id            String   @id @default(cuid())
+  label         String
+  walletAddress String   @unique
+  createdAt     DateTime @default(now())
+
+  trusts Trust[]
+  agents Agent[]
+}
+
+model Agent {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  mission     String
+  network     String
+  state       AgentState @default(GENESIS)
+  paused      Boolean    @default(false)
+  performance Float      @default(0)
+  budgetUsd   Decimal    @default(0) @db.Decimal(18, 2)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  founderId String?
+  founder   Founder? @relation(fields: [founderId], references: [id])
+
+  // Future child-agent hierarchy. No spawning logic exists in V0.1.
+  parentAgentId String?
+  parentAgent   Agent?  @relation("AgentHierarchy", fields: [parentAgentId], references: [id])
+  childAgents   Agent[] @relation("AgentHierarchy")
+
+  wallets      Wallet[]
+  trust        Trust?
+  transactions Transaction[]
+  revenues     Revenue[]
+  expenses     Expense[]
+  snapshots    TreasurySnapshot[]
+  opportunities Opportunity[]
+  tasks        Task[]
+  events       AgentEvent[]
+  decisions    AgentDecision[]
+  proposals    ActionProposal[]
+  policies     Policy[]
+  approvals    ApprovalRequest[]
+  milestones   Milestone[]
+  tools        AgentTool[]
+  memories     AgentMemory[]
+}
+
+model Wallet {
+  id        String     @id @default(cuid())
+  kind      WalletKind
+  address   String
+  network   String
+  label     String
+  /// Contract-controlled wallets are not signable by the agent runtime.
+  contract  Boolean    @default(false)
+  createdAt DateTime   @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  transactions Transaction[]
+
+  @@unique([agentId, kind, address])
+  @@index([address])
+}
+
+model Trust {
+  id               String   @id @default(cuid())
+  trustAddress     String?
+  treasuryAddress  String?
+  policyAddress    String?
+  milestoneTargetUsd Decimal @db.Decimal(18, 2)
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  founderId String
+  founder   Founder @relation(fields: [founderId], references: [id])
+
+  agentId String @unique
+  agent   Agent  @relation(fields: [agentId], references: [id])
+}
+
+model Transaction {
+  id          String            @id @default(cuid())
+  type        TransactionType
+  category    String
+  amount      Decimal           @db.Decimal(38, 18)
+  currency    String
+  amountUsd   Decimal           @db.Decimal(18, 2)
+  txHash      String?
+  network     String
+  description String
+  status      TransactionStatus @default(RECORDED)
+  createdAt   DateTime          @default(now())
+
+  agentId  String
+  agent    Agent   @relation(fields: [agentId], references: [id])
+  walletId String?
+  wallet   Wallet? @relation(fields: [walletId], references: [id])
+
+  revenue Revenue?
+  expense Expense?
+
+  @@index([agentId, createdAt])
+  @@index([txHash])
+}
+
+model Revenue {
+  id        String   @id @default(cuid())
+  source    String
+  category  String
+  amountUsd Decimal  @db.Decimal(18, 2)
+  createdAt DateTime @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  transactionId String?      @unique
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+
+  taskId String?
+  task   Task?   @relation(fields: [taskId], references: [id])
+
+  @@index([agentId, createdAt])
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  vendor    String
+  category  String
+  amountUsd Decimal  @db.Decimal(18, 2)
+  createdAt DateTime @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  transactionId String?      @unique
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([agentId, createdAt])
+}
+
+model TreasurySnapshot {
+  id             String     @id @default(cuid())
+  treasuryUsd    Decimal    @db.Decimal(18, 2)
+  operatingUsd   Decimal    @db.Decimal(18, 2)
+  reserveUsd     Decimal    @db.Decimal(18, 2)
+  revenue30dUsd  Decimal    @db.Decimal(18, 2)
+  expenses30dUsd Decimal    @db.Decimal(18, 2)
+  runwayDays     Float
+  state          AgentState
+  createdAt      DateTime   @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  @@index([agentId, createdAt])
+}
+
+model Opportunity {
+  id                 String            @id @default(cuid())
+  title              String
+  description        String
+  category           String
+  source             String
+  estimatedRevenueUsd Decimal          @db.Decimal(18, 2)
+  estimatedCostUsd   Decimal           @db.Decimal(18, 2)
+  estimatedProfitUsd Decimal           @db.Decimal(18, 2)
+  requiredCapitalUsd Decimal           @db.Decimal(18, 2)
+  riskScore          Int
+  score              Float
+  timeEstimateDays   Float
+  status             OpportunityStatus  @default(DISCOVERED)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  tasks     Task[]
+  proposals ActionProposal[]
+
+  @@index([agentId, status])
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String
+  status      TaskStatus @default(CREATED)
+  budgetUsd   Decimal    @db.Decimal(18, 2) @default(0)
+  spentUsd    Decimal    @db.Decimal(18, 2) @default(0)
+  earnedUsd   Decimal    @db.Decimal(18, 2) @default(0)
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id])
+
+  revenues  Revenue[]
+  proposals ActionProposal[]
+
+  @@index([agentId, status])
+}
+
+model AgentEvent {
+  id        String   @id @default(cuid())
+  type      String
+  summary   String
+  /// Non-sensitive structured payload. Never store secrets or key material.
+  payload   Json     @default("{}")
+  public    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  @@index([agentId, createdAt])
+  @@index([type])
+}
+
+model AgentDecision {
+  id              String   @id @default(cuid())
+  objective       String
+  observation     String
+  /// Concise auditable summary only — never hidden chain-of-thought.
+  decisionSummary String
+  proposedAction  String
+  expectedOutcome String
+  actualOutcome   String?
+  financialImpactUsd Decimal? @db.Decimal(18, 2)
+  createdAt       DateTime @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  proposals ActionProposal[]
+
+  @@index([agentId, createdAt])
+}
+
+model ActionProposal {
+  id              String         @id @default(cuid())
+  kind            String
+  summary         String
+  category        String
+  amountUsd       Decimal        @db.Decimal(18, 2)
+  currency        String
+  destination     String?
+  network         String
+  expectedOutcome String
+  status          ProposalStatus @default(PROPOSED)
+  policyReasons   Json           @default("[]")
+  txHash          String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  decisionId String?
+  decision   AgentDecision? @relation(fields: [decisionId], references: [id])
+
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id])
+
+  taskId String?
+  task   Task?   @relation(fields: [taskId], references: [id])
+
+  approval ApprovalRequest?
+
+  @@index([agentId, status])
+}
+
+model Policy {
+  id                      String   @id @default(cuid())
+  version                 Int      @default(1)
+  active                  Boolean  @default(true)
+  maxTransactionUsd       Decimal  @db.Decimal(18, 2)
+  maxDailySpendUsd        Decimal  @db.Decimal(18, 2)
+  minimumReserveUsd       Decimal  @db.Decimal(18, 2)
+  requireApprovalAboveUsd Decimal  @db.Decimal(18, 2)
+  allowedNetworks         String[]
+  allowedAssets           String[]
+  allowedDestinations     String[]
+  createdAt               DateTime @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  @@unique([agentId, version])
+}
+
+model ApprovalRequest {
+  id         String         @id @default(cuid())
+  reason     String
+  status     ApprovalStatus @default(PENDING)
+  decidedBy  String?
+  decidedAt  DateTime?
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  proposalId String         @unique
+  proposal   ActionProposal @relation(fields: [proposalId], references: [id])
+
+  @@index([agentId, status])
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  key         String
+  targetUsd   Decimal   @db.Decimal(18, 2)
+  currentUsd  Decimal   @db.Decimal(18, 2) @default(0)
+  progressPct Float     @default(0)
+  reachedAt   DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  @@unique([agentId, key])
+}
+
+model AgentTool {
+  id              String   @id @default(cuid())
+  name            String
+  description     String
+  permissionLevel String
+  enabled         Boolean  @default(true)
+  /// States in which the tool is exposed to the LLM.
+  allowedStates   String[]
+  createdAt       DateTime @default(now())
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  @@unique([agentId, name])
+}
+
+model AgentMemory {
+  id        String     @id @default(cuid())
+  kind      MemoryKind
+  key       String
+  content   String
+  weight    Float      @default(1)
+  createdAt DateTime   @default(now())
+  expiresAt DateTime?
+
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id])
+
+  @@index([agentId, kind])
+}
