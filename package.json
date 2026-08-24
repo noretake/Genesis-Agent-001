@@ -1,0 +1,38 @@
+{
+  "name": "genesis-agent-001",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Genesis Agent #001 — autonomous economic agent (V0.1)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @genesis/web",
+    "build": "npm run build --workspace @genesis/web",
+    "start": "npm run start --workspace @genesis/web",
+    "agent": "npm run start --workspace @genesis/agent",
+    "agent:once": "npm run once --workspace @genesis/agent",
+    "db:generate": "npm run generate --workspace @genesis/database",
+    "db:push": "npm run push --workspace @genesis/database",
+    "db:migrate": "npm run migrate --workspace @genesis/database",
+    "db:seed": "npm run seed --workspace @genesis/database",
+    "test": "vitest run",
+    "test:contracts": "cd contracts && forge test -vv",
+    "deploy:contracts": "cd contracts && forge script script/Deploy.s.sol --rpc-url base_sepolia --broadcast",
+    "typecheck": "tsc -b tsconfig.json",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@types/node": "20.17.10",
+    "@typescript-eslint/eslint-plugin": "8.18.0",
+    "@typescript-eslint/parser": "8.18.0",
+    "eslint": "8.57.1",
+    "tsx": "4.19.2",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8"
+  }
+}

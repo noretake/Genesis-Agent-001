@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "jsx": "preserve",
+    "paths": {
+      "@genesis/shared": ["./packages/shared/src/index.ts"],
+      "@genesis/database": ["./packages/database/src/index.ts"],
+      "@genesis/blockchain": ["./packages/blockchain/src/index.ts"],
+      "@genesis/wallet": ["./packages/wallet/src/index.ts"],
+      "@genesis/policy": ["./packages/policy/src/index.ts"],
+      "@genesis/ai": ["./packages/ai/src/index.ts"],
+      "@genesis/tools": ["./packages/tools/src/index.ts"],
+      "@genesis/runtime": ["./packages/runtime/src/index.ts"]
+    },
+    "baseUrl": "."
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "apps/agent/src/**/*.ts",
+    "apps/web/src/**/*.ts",
+    "apps/web/src/**/*.tsx",
+    "tests/**/*.ts"
+  ]
+}
